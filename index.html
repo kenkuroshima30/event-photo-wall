@@ -79,8 +79,14 @@
     .msg.ok { background: #e3f6ea; color: #13603a; }
     .msg.err { background: #fdeaea; color: #8f1f1f; }
     .hint { color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 0; }
-    footer { text-align: center; margin-top: 22px; }
-    footer a { color: #f3d9a4; font-size: 14px; }
+    .mine { margin-top: 18px; }
+    .mine h2 { margin: 0 0 4px; font-size: 18px; }
+    .mine .item { cursor: zoom-in; }
+    .mine .item .when { position: absolute; left: 0; right: 0; bottom: 0; background: #000a; color: #fff;
+                        font-size: 11px; text-align: center; padding: 3px 0; }
+    #viewer { position: fixed; inset: 0; z-index: 50; background: #000e; display: flex; align-items: center;
+              justify-content: center; padding: 16px; }
+    #viewer img { max-width: 100%; max-height: 100%; border-radius: 8px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -88,34 +94,47 @@
   <div class="wrap">
     <header>
       <div class="sparkle">✦ ✦ ✦</div>
-      <h1 id="title">Our Celebration</h1>
+      <h1 id="title"></h1>
       <p class="subtitle" id="subtitle"></p>
     </header>
 
     <main class="card">
+      <div class="msg err show hidden" id="closedMsg"></div>
+      <div id="formArea">
       <label class="pick" for="fileInput" id="pickBtn">
         <div class="big">📸</div>
-        <strong>Select Photos / Videos</strong>
-        <span>Choose as many as you like from your camera roll</span>
+        <strong id="pickTitle"></strong>
+        <span id="pickHint"></span>
       </label>
       <input type="file" id="fileInput" accept="image/*,video/*" multiple>
 
       <div class="grid" id="grid"></div>
 
-      <label class="field" for="guestName">Your Name <small>(optional)</small></label>
-      <input type="text" id="guestName" maxlength="60" placeholder="e.g. Tita Marie" autocomplete="name">
+      <div id="nameWrap">
+        <label class="field" for="guestName"><span id="nameLabel"></span> <small id="nameTag"></small></label>
+        <input type="text" id="guestName" maxlength="60" autocomplete="name">
+      </div>
 
-      <label class="field" for="caption">Message / Caption <small>(optional)</small></label>
-      <textarea id="caption" maxlength="280" placeholder="Say something nice!"></textarea>
+      <div id="captionWrap">
+        <label class="field" for="caption"><span id="captionLabel"></span> <small id="captionTag"></small></label>
+        <textarea id="caption" maxlength="280"></textarea>
+      </div>
 
       <button class="btn" id="uploadBtn" disabled>Upload</button>
       <button class="btn secondary hidden" id="moreBtn">Share more photos</button>
       <div class="msg" id="msg"></div>
       <p class="hint" id="limitHint"></p>
+      </div>
     </main>
 
-    <footer><a href="wall.html" target="_blank" rel="noopener">See the live photo wall →</a></footer>
+    <section class="card mine hidden" id="mineCard">
+      <h2 id="mineTitle"></h2>
+      <p class="hint" id="mineHint" style="text-align:left;margin:0 0 12px"></p>
+      <div class="grid" id="mineGrid" style="margin-top:0"></div>
+    </section>
   </div>
+
+  <div id="viewer" class="hidden"><img alt=""></div>
 
   <script src="config.js"></script>
   <script src="common.js"></script>

@@ -1,6 +1,6 @@
 /* Live photo wall: polls all accounts, merges photos into one pool,
  * shows them as a random grid, a no-repeat random spotlight, or newest first. */
-(function () {
+window.PhotoAPI.ready.then(function () {
   const api = window.PhotoAPI;
   const cfg = api.cfg;
   const $ = function (id) { return document.getElementById(id); };
@@ -20,6 +20,7 @@
   let lastShown = null;
   let mode = localStorage.getItem('wallMode') || cfg.defaultWallMode || 'spotlight';
   let pollCount = 0;
+  let qrHidden = !cfg.showQrBadge;
 
   $('title').textContent = cfg.eventTitle || 'Live Photo Wall';
   $('subtitle').textContent = cfg.eventSubtitle || '';
@@ -27,6 +28,10 @@
   const qr = api.qrSvg(api.uploadPageUrl(), { margin: 2 });
   $('badgeQr').innerHTML = qr;
   $('emptyQr').innerHTML = qr;
+  $('badgeText').textContent = cfg.wallQrText;
+  $('emptyTitle').textContent = cfg.wallEmptyTitle;
+  $('emptyText').textContent = cfg.wallEmptyText;
+  $('qrBadge').classList.toggle('hidden', qrHidden);
 
   /* ------------------------------ helpers ------------------------------- */
   function shuffle(arr) { // Fisher–Yates
@@ -98,6 +103,7 @@
         ep.loaded = true;
         ep.ok = true;
       } catch (err) {
+        if (/wrong admin password/i.test(err.message)) { forgetPw(); showGate('The admin password changed. Please sign in again.'); }
         ep.ok = false;
         console.warn('Account ' + (i + 1) + ' did not answer:', err.message);
       }
@@ -294,7 +300,6 @@
   }
 
   /* ----------------------- controls, PIN, extras ------------------------ */
-  let qrHidden = false;
   const actions = {
     grid: function () { setMode('grid'); },
     spotlight: function () { setMode('spotlight'); },
@@ -309,7 +314,7 @@
 
   let pendingAction = null;
   function guarded(name) {
-    const unlocked = !cfg.adminPin || sessionStorage.getItem('wallUnlocked') === '1';
+    const unlocked = !cfg.wallPin || sessionStorage.getItem('wallUnlocked') === '1';
     if (unlocked) return actions[name]();
     pendingAction = name;
     $('pin').classList.add('show');
@@ -318,7 +323,7 @@
   }
   $('pin').querySelector('form').addEventListener('submit', function (e) {
     e.preventDefault();
-    if ($('pin').querySelector('input').value === String(cfg.adminPin)) {
+    if ($('pin').querySelector('input').value === String(cfg.wallPin)) {
       sessionStorage.setItem('wallUnlocked', '1');
       $('pin').classList.remove('show');
       if (pendingAction) actions[pendingAction]();
@@ -366,5 +371,52 @@
   document.querySelectorAll('#controls [data-mode]').forEach(function (b) {
     b.classList.toggle('active', b.dataset.mode === mode);
   });
-  if (api.endpoints.length) schedulePoll(); else showEmpty(true);
-})();
+  /* ---------------- sign-in: the wall is for the projector only ---------------- */
+  const PW_KEY = 'wallPw:' + api.mainUrl;
+  function storedPw() {
+    try { return sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY) || ''; } catch (e) { return ''; }
+  }
+  function forgetPw() {
+    try { sessionStorage.removeItem(PW_KEY); localStorage.removeItem(PW_KEY); } catch (e) { /* ignore */ }
+  }
+  async function signIn(pw) {
+    await api.postUrl(api.mainUrl, { action: 'adminCheck', adminPassword: pw }, 20000);
+    api.setAuth({ adminPassword: pw });
+  }
+  function showGate(message) {
+    $('gate').classList.remove('hidden');
+    $('gateMsg').textContent = message || '';
+    $('gatePw').focus();
+  }
+  let started = false;
+  function startWall() {
+    $('gate').classList.add('hidden');
+    if (started) return;
+    started = true;
+    schedulePoll();
+  }
+  $('gate').querySelector('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const pw = $('gatePw').value;
+    $('gateMsg').textContent = 'Checking…';
+    try {
+      await signIn(pw);
+      forgetPw();
+      (($('gateRemember').checked) ? localStorage : sessionStorage).setItem(PW_KEY, pw);
+      startWall();
+    } catch (err) { $('gateMsg').textContent = err.message; }
+  });
+
+  if (!api.endpoints.length) showEmpty(true);
+  else if (storedPw()) {
+    signIn(storedPw()).then(startWall).catch(function (err) {
+      if (/password/i.test(err.message)) { forgetPw(); showGate(err.message); }
+      else { api.setAuth({ adminPassword: storedPw() }); startWall(); } // offline for a moment: keep trying
+    });
+  } else showGate();
+
+  // When you press Save in admin.html, the wall reloads itself within a minute
+  setInterval(async function () {
+    try { if (await api.settingsChanged()) location.reload(); } catch (e) { /* offline: keep going */ }
+  }, 60000);
+});

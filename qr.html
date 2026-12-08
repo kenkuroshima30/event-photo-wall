@@ -66,7 +66,7 @@
   <div class="layout">
     <section class="panel">
       <h2>QR code &amp; table card</h2>
-      <p>Everything is pre-filled from config.js. Edit if you like, then download or print.</p>
+      <p>Pre-filled from your admin settings. Edits here are only for this printout.</p>
       <label for="url">Upload page link (what the QR opens)</label>
       <input id="url" type="url">
       <label for="t">Event title</label>
@@ -74,12 +74,9 @@
       <label for="s">Subtitle / date</label>
       <input id="s" type="text">
       <label for="cta">Big call-to-action</label>
-      <input id="cta" type="text" value="Share your photos!">
+      <input id="cta" type="text">
       <label for="steps">Instructions (one per line)</label>
-      <textarea id="steps">Open your phone camera and point it at the code
-Tap the link that pops up
-Pick your photos and press Upload
-Watch them appear on the big screen!</textarea>
+      <textarea id="steps"></textarea>
       <div class="btns">
         <button id="svgBtn">⬇ QR as SVG</button>
         <button id="pngBtn">⬇ QR as PNG</button>
@@ -100,12 +97,18 @@ Watch them appear on the big screen!</textarea>
   <script src="qrcode.js"></script>
   <script src="common.js"></script>
   <script>
-    (function () {
+    window.PhotoAPI.ready.then(function () {
       const api = window.PhotoAPI, cfg = api.cfg;
       const $ = function (id) { return document.getElementById(id); };
       $('url').value = api.uploadPageUrl();
       $('t').value = cfg.eventTitle || '';
       $('s').value = cfg.eventSubtitle || '';
+      $('cta').value = cfg.qrCta;
+      const qp = new URLSearchParams(location.search); // admin's "QR for the gallery link"
+      if (qp.get('url')) $('url').value = qp.get('url');
+      if (qp.get('cta')) $('cta').value = qp.get('cta');
+      if (qp.get('url')) $('steps').value = 'Open your phone camera and point it at the code\nTap the link that pops up\nScroll, tap and save your favourite photos';
+      $('steps').value = cfg.qrSteps;
 
       function cardHtml() {
         const steps = $('steps').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
@@ -154,7 +157,7 @@ Watch them appear on the big screen!</textarea>
       }
       $('printCard').onclick = function () { printAs(false); };
       $('printTent').onclick = function () { printAs(true); };
-    })();
+    });
   </script>
 </body>
 </html>

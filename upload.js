@@ -1,6 +1,6 @@
 /* Guest upload page: pick files, shrink big photos, spread uploads
  * across your Google accounts, retry on another account if one fails. */
-(function () {
+window.PhotoAPI.ready.then(function () {
   const api = window.PhotoAPI;
   const cfg = api.cfg;
   const MB = api.MB;
@@ -13,11 +13,30 @@
     upload: $('uploadBtn'), more: $('moreBtn'), msg: $('msg'), pick: $('pickBtn')
   };
 
-  document.title = cfg.eventTitle ? cfg.eventTitle + ' · Share your photos' : document.title;
-  $('title').textContent = cfg.eventTitle || 'Our Celebration';
+  /* ----------------- apply wording & form options from admin ----------------- */
+  document.title = cfg.eventTitle + ' · Share your photos';
+  $('title').textContent = cfg.eventTitle;
   $('subtitle').textContent = cfg.eventSubtitle || '';
-  $('limitHint').textContent = 'Photos are resized for fast upload. Videos up to ' +
-    (cfg.maxUploadMB || 30) + ' MB.';
+  $('pickTitle').textContent = cfg.textPickTitle;
+  $('pickHint').textContent = cfg.textPickHint;
+  $('nameLabel').textContent = cfg.textNameLabel;
+  els.name.placeholder = cfg.textNamePlaceholder;
+  $('captionLabel').textContent = cfg.textCaptionLabel;
+  els.caption.placeholder = cfg.textCaptionPlaceholder;
+  $('mineTitle').textContent = cfg.textMyUploads;
+  $('mineHint').textContent = cfg.textMyUploadsHint;
+  $('nameWrap').classList.toggle('hidden', cfg.nameField === 'hidden');
+  $('captionWrap').classList.toggle('hidden', cfg.captionField === 'hidden');
+  $('nameTag').textContent = cfg.nameField === 'required' ? '(required)' : '(optional)';
+  $('captionTag').textContent = cfg.captionField === 'required' ? '(required)' : '(optional)';
+  els.input.accept = cfg.allowVideos ? 'image/*,video/*' : 'image/*';
+  $('limitHint').textContent = 'Photos are resized for fast upload.' +
+    (cfg.allowVideos ? ' Videos up to ' + cfg.maxUploadMB + ' MB.' : '');
+  if (!cfg.uploadsOpen) {
+    $('formArea').classList.add('hidden');
+    $('closedMsg').textContent = cfg.textClosed;
+    $('closedMsg').classList.remove('hidden');
+  }
   try { els.name.value = localStorage.getItem('guestName') || ''; } catch (e) { /* private mode */ }
 
   let items = [];      // { id, file, el, state: 'ready'|'uploading'|'done'|'error'|'skipped' }
@@ -69,6 +88,8 @@
 
     if (!isVideo && !isImage) {
       setState(item, 'skipped', 0, 'Not a photo/video');
+    } else if (isVideo && !cfg.allowVideos) {
+      setState(item, 'skipped', 0, 'Videos not allowed');
     } else if (isVideo && file.size > MAX_BYTES) {
       setState(item, 'skipped', 0, 'Too big (' + api.formatBytes(file.size) + ')');
       say('A video is larger than ' + cfg.maxUploadMB + ' MB. Please trim it or share a shorter clip.', 'err');
@@ -92,7 +113,8 @@
   function refreshButton() {
     const n = pending().length;
     els.upload.disabled = busy || n === 0 || !api.endpoints.length;
-    els.upload.textContent = busy ? 'Uploading…' : (n ? 'Upload ' + n + (n === 1 ? ' file' : ' files') : 'Upload');
+    const label = cfg.textUploadButton;
+    els.upload.textContent = busy ? 'Uploading…' : (n ? label + ' (' + n + ')' : label);
   }
 
   /* ------------------------ shrinking big photos ------------------------ */
@@ -216,6 +238,7 @@
           const secs = (Date.now() - started) / 1000;
           if (secs > 1) speedBps = (speedBps + (file.size * 1.37) / secs) / 2;
           setState(item, 'done', 100, res.warning ? 'Saved ⚠' : 'Done ✓');
+          rememberMine({ id: res.fileId, type: res.type, at: new Date().toISOString() });
           return true;
         } catch (err) {
           stop();
@@ -235,12 +258,18 @@
   els.upload.addEventListener('click', async function () {
     const queue = pending();
     if (!queue.length || busy) return;
+
+    const guest = cfg.nameField === 'hidden' ? '' : els.name.value.trim();
+    const caption = cfg.captionField === 'hidden' ? '' : els.caption.value.trim();
+    if (cfg.nameField === 'required' && !guest) {
+      say('Please type your name first.', 'err'); els.name.focus(); return;
+    }
+    if (cfg.captionField === 'required' && !caption) {
+      say('Please add a message first.', 'err'); els.caption.focus(); return;
+    }
+    try { localStorage.setItem('guestName', guest); } catch (e) { /* ignore */ }
     busy = true; refreshButton(); clearMsg();
     els.pick.style.pointerEvents = 'none';
-
-    const guest = els.name.value.trim();
-    const caption = els.caption.value.trim();
-    try { localStorage.setItem('guestName', guest); } catch (e) { /* ignore */ }
 
     say('Finding the best storage space…');
     const healthy = await checkAccounts();
@@ -262,8 +291,7 @@
 
       const failed = queue.length - ok;
       if (!failed) {
-        say('🎉 Thank you! ' + (ok === 1 ? 'Your photo is' : 'All ' + ok + ' files are') +
-            ' on their way to the live wall.', 'ok');
+        say(cfg.textThankYou, 'ok');
         els.more.classList.remove('hidden');
       } else {
         const why = (queue.find(function (x) { return x.error; }) || {}).error || '';
@@ -275,6 +303,41 @@
     els.pick.style.pointerEvents = '';
     refreshButton();
   });
+
+  /* ------------------ "Your uploads": only this phone's photos ------------------
+   * The file IDs this phone uploaded are kept in this browser only. Nobody
+   * else can see this list, and this phone cannot see anyone else's photos. */
+  const MINE_KEY = 'myUploads:' + (api.mainUrl || 'site');
+  function loadMine() {
+    try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function rememberMine(entry) {
+    const mine = loadMine();
+    mine.unshift(entry);
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(mine.slice(0, 300))); } catch (e) { /* storage full */ }
+    renderMine();
+  }
+  function renderMine() {
+    const mine = loadMine();
+    $('mineCard').classList.toggle('hidden', !mine.length);
+    $('mineTitle').textContent = cfg.textMyUploads + ' (' + mine.length + ')';
+    $('mineGrid').innerHTML = mine.map(function (m) {
+      const t = new Date(m.at);
+      return '<div class="item" data-id="' + api.escapeHtml(m.id) + '">' +
+        '<img alt="" loading="lazy" src="' + api.thumbUrl(m.id, 400) + '" onerror="this.onerror=null;this.src=\'' +
+        api.thumbFallbackUrl(m.id, 400) + '\'">' +
+        (m.type === 'video' ? '<span class="badge">▶ video</span>' : '') +
+        '<span class="when">' + t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span></div>';
+    }).join('');
+  }
+  $('mineGrid').addEventListener('click', function (e) {
+    const tile = e.target.closest('.item');
+    if (!tile) return;
+    $('viewer').querySelector('img').src = api.thumbUrl(tile.dataset.id, 1600);
+    $('viewer').classList.remove('hidden');
+  });
+  $('viewer').addEventListener('click', function () { $('viewer').classList.add('hidden'); });
+  renderMine();
 
   els.more.addEventListener('click', function () {
     items.filter(function (x) { return x.state === 'done' || x.state === 'skipped'; })
@@ -291,4 +354,4 @@
   });
 
   refreshButton();
-})();
+});

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Photo gallery</title>
+  <meta name="theme-color" content="#1b1030">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #1d1626; min-height: 100vh;
+           background: linear-gradient(160deg, #1b1030, #3a1747) fixed; }
+    header { text-align: center; color: #fff; padding: 28px 16px 18px; }
+    h1 { font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: clamp(26px, 7vw, 42px); margin: 6px 0 4px; }
+    .sub { color: #f3d9a4; margin: 0; }
+    .count { color: #d9cbe6; font-size: 14px; margin-top: 8px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 0 10px 40px; }
+    .grid { columns: 2; column-gap: 8px; }
+    @media (min-width: 640px) { .grid { columns: 3; } }
+    @media (min-width: 1000px) { .grid { columns: 4; } }
+    .tile { break-inside: avoid; margin-bottom: 8px; border-radius: 12px; overflow: hidden; background: #2a1d38; position: relative; cursor: zoom-in; }
+    .tile img { width: 100%; display: block; min-height: 90px; }
+    .tile .who { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; color: #fff; font-size: 12px;
+                 font-weight: 600; background: linear-gradient(#0000, #000b); }
+    .tile .vid { position: absolute; top: 6px; left: 6px; background: #000a; color: #fff; border-radius: 6px; padding: 1px 6px; font-size: 11px; }
+    .note { background: #fff; border-radius: 16px; padding: 24px; text-align: center; max-width: 480px; margin: 20px auto; }
+    .note h2 { margin: 0 0 6px; font-family: Fraunces, Georgia, serif; }
+    .note p { margin: 0; color: #6f6680; }
+
+    #viewer { position: fixed; inset: 0; z-index: 50; background: #000f; display: flex; flex-direction: column; }
+    #viewer .img { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 12px; }
+    #viewer img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+    #viewer .bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #fff; }
+    #viewer .bar .txt { flex: 1; min-width: 0; }
+    #viewer .bar b { display: block; }
+    #viewer .bar span { color: #ccc; font-size: 14px; }
+    #viewer button, #viewer a.btn { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 14px;
+                                    background: #f5b942; color: #1d1626; text-decoration: none; cursor: pointer; white-space: nowrap; }
+    #viewer button.ghost { background: #ffffff22; color: #fff; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="count" id="count">Loading photos…</div>
+  </header>
+  <main>
+    <div class="note hidden" id="closed"><h2>Gallery closed</h2><p id="closedText"></p></div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <div id="viewer" class="hidden">
+    <div class="img"><img alt=""></div>
+    <div class="bar">
+      <button class="ghost" id="prev" aria-label="Previous">‹</button>
+      <div class="txt"><b id="vName"></b><span id="vCap"></span></div>
+      <a class="btn" id="vDl" target="_blank" rel="noopener">⬇ Save</a>
+      <button class="ghost" id="next" aria-label="Next">›</button>
+      <button class="ghost" id="close" aria-label="Close">✕</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>

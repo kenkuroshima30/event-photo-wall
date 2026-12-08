@@ -18,8 +18,11 @@ Guests scan a QR code, upload photos/videos from their phones (no login), and th
 | `apps-script/Code.gs` | The "backend". You paste it into Google Apps Script, once per account. | 2 lines, inside Google |
 | `config.js` | Event name, date, your 5 Web App links, token, optional PIN | **Yes** |
 | `index.html` + `upload.js` | Guest upload page (what the QR code opens) | No |
-| `wall.html` + `wall.js` | Live photo wall for the projector/TV | No |
+| `wall.html` + `wall.js` | Live photo wall for the projector/TV (needs the admin password) | No |
 | `qr.html` | Prints the QR code and table cards | No |
+| `gallery.html` + `gallery.js` | Guest gallery of all photos — only via the secret link from admin, only while switched on | No |
+| `admin.html` + `admin.js` | Password-protected admin: wording, form, wall, accounts, download/delete/reset | No |
+| `jszip.min.js` | Free ZIP library for photo downloads (MIT licence) | No |
 | `common.js` | Shared code that talks to Google | No |
 | `qrcode.js` | Free QR code library (MIT licence, by Kazuhiko Arase) | No |
 
@@ -56,10 +59,11 @@ Make up a long phrase with no spaces, e.g. `kenjohn-party-2026-blue-mango-71`. Y
 2. Click **Untitled project** at the top and rename it `Event Photo Wall`.
 3. In the editor, delete everything in `Code.gs`.
 4. Open `apps-script/Code.gs` from this folder, copy all of it, and paste it in.
-5. Change the two lines at the top:
+5. Change the three lines at the top:
    ```js
-   const FOLDER_ID    = '1AbCdEfGhIjKlMnOpQrStUvWxYz';      // your folder ID from 1.2
-   const SECRET_TOKEN = 'kenjohn-party-2026-blue-mango-71'; // your token from 1.1
+   const FOLDER_ID      = '1AbCdEfGhIjKlMnOpQrStUvWxYz';      // your folder ID from 1.2
+   const SECRET_TOKEN   = 'kenjohn-party-2026-blue-mango-71'; // your token from 1.1
+   const ADMIN_PASSWORD = 'a-password-only-you-know';         // for admin.html (same in every account)
    ```
    Keep the quote marks `' '`.
 6. Press **Ctrl+S** (Mac: **Cmd+S**) to save.
@@ -113,8 +117,8 @@ endpoints: [
   "https://script.google.com/macros/s/AKfy...555/exec",
 ],
 secretToken: "kenjohn-party-2026-blue-mango-71",   // same as in Code.gs
-adminPin: "2580",   // optional: needed to press buttons on the wall
 ```
+Everything else (wording, form options, wall PIN, extra Google accounts) is edited on **admin.html**. See the System Admin & Admin Guide.
 Keep every quote mark and comma. Save the file.
 
 ---
@@ -153,7 +157,7 @@ Your three pages:
 1. **Upload:** on your phone, open `https://YOUR-SITE/`, tap **Select Photos / Videos**, pick 2–3 photos, type a name, and tap **Upload**. Wait for **Done ✓** on each one.
 2. **Check Drive:** open the `Event Uploads` folder in one of your accounts. Your photo is there, plus a small `_photo_index.json` file (that's the list the wall reads, so don't delete it). Right-click the photo ▸ **File information ▸ Details** to see the guest name in its description.
    Uploads are spread over the accounts, so check others if the first folder is empty.
-3. **Wall:** on a laptop, open `https://YOUR-SITE/wall.html`. The top right should say `5/5 accounts online · N photos`, and your photos should start showing.
+3. **Wall:** on a laptop, open `https://YOUR-SITE/wall.html` and sign in with the admin password. The top right should say `5/5 accounts online · N photos`, and your photos should start showing.
 4. **Live test:** keep the wall open and upload one more photo from your phone. Within about 10 seconds a **"📸 New photo from …"** banner appears and the photo shows with a **✨ JUST IN** tag.
 5. **QR:** open `qr.html`, check the link under the QR code is your upload page, then scan the preview with your phone camera to make sure it opens. Print the **A5 card** or the **table tent**.
 

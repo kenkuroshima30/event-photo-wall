@@ -93,6 +93,14 @@
     #pin form { background: #1b1424; padding: 24px; border-radius: 16px; display: flex; gap: 10px; }
     #pin input { font: inherit; font-size: 20px; padding: 10px 14px; border-radius: 10px; border: 0; width: 160px; }
     #pin button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--gold); font-weight: 700; cursor: pointer; }
+    #gate { position: fixed; inset: 0; z-index: 30; background: #0b0710; display: flex; align-items: center; justify-content: center; }
+    #gate form { background: #1b1424; padding: 30px; border-radius: 18px; width: min(420px, 90vw); display: flex; flex-direction: column; gap: 12px; }
+    #gate h2 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 28px; }
+    #gate p { margin: 0; color: var(--muted); }
+    #gate input[type=password] { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; border: 0; }
+    #gate .rem { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+    #gate button { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 10px; background: var(--gold); cursor: pointer; }
+    #gateMsg { color: #ff8a8a; font-size: 14px; min-height: 1em; }
     #toast { position: fixed; top: 80px; left: 50%; transform: translate(-50%, -20px); z-index: 8; opacity: 0;
              background: var(--gold); color: #1d1626; padding: 10px 20px; border-radius: 30px; font-weight: 700;
              transition: all .5s ease; pointer-events: none; }
@@ -114,12 +122,12 @@
   </div>
 
   <div id="empty" class="hidden">
-    <h2>Waiting for the first photo…</h2>
-    <p>Scan the code with your phone camera to share yours!</p>
+    <h2 id="emptyTitle"></h2>
+    <p id="emptyText"></p>
     <div class="qr" id="emptyQr"></div>
   </div>
 
-  <div id="qrBadge"><div id="badgeQr"></div><b>Scan to share<br>your photos!</b></div>
+  <div id="qrBadge"><div id="badgeQr"></div><b id="badgeText"></b></div>
 
   <div id="controls" class="hide">
     <button data-mode="grid">🔀 Random Shuffle Grid</button>
@@ -128,6 +136,17 @@
     <button data-act="shuffle">🎲 Shuffle Now</button>
     <button data-act="qr">▣ QR</button>
     <button data-act="fullscreen">⛶ Full screen</button>
+  </div>
+
+  <div id="gate" class="hidden">
+    <form>
+      <h2>🔒 Live wall</h2>
+      <p>For the projector only. Sign in with the admin password.</p>
+      <input type="password" id="gatePw" placeholder="Admin password" autocomplete="current-password" required>
+      <label class="rem"><input type="checkbox" id="gateRemember" checked> Remember on this computer</label>
+      <button>Start the wall</button>
+      <div id="gateMsg"></div>
+    </form>
   </div>
 
   <div id="pin"><form><input type="password" inputmode="numeric" placeholder="Admin PIN" autocomplete="off"><button>OK</button></form></div>
