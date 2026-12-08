@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Code &amp; Table Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style id="pageSize">@page { size: A5 portrait; margin: 0; }</style>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f1ecf5; color: #1d1626; }
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 28px; padding: 28px; max-width: 1200px; margin: 0 auto; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+    .panel { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px #0001; align-self: start; }
+    .panel h2 { margin: 0 0 6px; font-size: 18px; }
+    .panel p { margin: 0 0 14px; color: #6f6680; font-size: 13px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+    input, textarea { width: 100%; font: inherit; font-size: 14px; padding: 9px 11px; border: 1.5px solid #e2dbe8; border-radius: 10px; }
+    textarea { min-height: 70px; resize: vertical; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+    button { font: inherit; font-weight: 600; font-size: 14px; padding: 11px; border: 0; border-radius: 10px; cursor: pointer; background: #efe7f6; }
+    button.primary { background: #f5b942; }
+    .stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .stage small { color: #6f6680; }
+
+    /* ---- the A5 card (148 x 210 mm) ---- */
+    .card { width: 148mm; height: 210mm; background: #fff; position: relative; overflow: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+            padding: 14mm 12mm; box-shadow: 0 10px 40px #0002; }
+    .card::before { content: ''; position: absolute; inset: 6mm; border: 0.6mm solid #f5b942; border-radius: 5mm; pointer-events: none; }
+    .card .stars { font-size: 7mm; letter-spacing: 3mm; color: #f5b942; }
+    .card h1 { font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: 13mm; line-height: 1.05; margin: 3mm 0 2mm; }
+    .card .sub { font-size: 5mm; color: #7a3b6e; margin-bottom: 7mm; }
+    .card .qrbox { width: 78mm; height: 78mm; }
+    .card .qrbox svg { width: 100%; height: 100%; display: block; }
+    .card .cta { font-family: Fraunces, Georgia, serif; font-size: 8mm; font-weight: 600; margin-top: 6mm; }
+    .card ol { text-align: left; font-size: 4.2mm; line-height: 1.55; margin: 3mm 0 0; padding-left: 6mm; color: #3a2f47; }
+    .card .url { font-size: 3mm; color: #8a7f96; margin-top: 4mm; word-break: break-all; }
+
+    /* ---- table tent: two A5 cards on one A4, top one upside down ---- */
+    .tent { display: none; }
+    .tent .card { box-shadow: none; }
+    .tent .card.flip { transform: rotate(180deg); }
+    .tent .fold { width: 148mm; border-top: 0.3mm dashed #bbb; }
+
+    @media print {
+      body { background: #fff; }
+      .panel, .stage small, .screen-only { display: none !important; }
+      .layout { display: block; padding: 0; }
+      .card { box-shadow: none; }
+      body.print-tent .single { display: none; }
+      body.print-tent .tent { display: flex; flex-direction: column; align-items: center; width: 210mm; }
+      body.print-tent .tent .card { height: 148mm; width: 210mm; padding: 8mm 14mm; }
+      body.print-tent .tent .card h1 { font-size: 10mm; margin: 1mm 0; }
+      body.print-tent .tent .card .sub { margin-bottom: 3mm; }
+      body.print-tent .tent .card .qrbox { width: 62mm; height: 62mm; }
+      body.print-tent .tent .card .cta { margin-top: 3mm; font-size: 7mm; }
+      body.print-tent .tent .card ol, body.print-tent .tent .card .url { display: none; }
+      body.print-tent .tent .fold { width: 210mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <section class="panel">
+      <h2>QR code &amp; table card</h2>
+      <p>Everything is pre-filled from config.js. Edit if you like, then download or print.</p>
+      <label for="url">Upload page link (what the QR opens)</label>
+      <input id="url" type="url">
+      <label for="t">Event title</label>
+      <input id="t" type="text">
+      <label for="s">Subtitle / date</label>
+      <input id="s" type="text">
+      <label for="cta">Big call-to-action</label>
+      <input id="cta" type="text" value="Share your photos!">
+      <label for="steps">Instructions (one per line)</label>
+      <textarea id="steps">Open your phone camera and point it at the code
+Tap the link that pops up
+Pick your photos and press Upload
+Watch them appear on the big screen!</textarea>
+      <div class="btns">
+        <button id="svgBtn">⬇ QR as SVG</button>
+        <button id="pngBtn">⬇ QR as PNG</button>
+        <button id="printCard" class="primary">🖨 Print A5 card</button>
+        <button id="printTent" class="primary">🖨 Print table tent</button>
+      </div>
+      <p style="margin-top:14px">Table tent prints on A4: fold along the dashed middle line so it stands up and both sides face guests.</p>
+    </section>
+
+    <section class="stage">
+      <small>A5 card preview</small>
+      <div class="single"><div class="card" id="card"></div></div>
+      <div class="tent"><div class="card flip"></div><div class="fold"></div><div class="card"></div></div>
+    </section>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="common.js"></script>
+  <script>
+    (function () {
+      const api = window.PhotoAPI, cfg = api.cfg;
+      const $ = function (id) { return document.getElementById(id); };
+      $('url').value = api.uploadPageUrl();
+      $('t').value = cfg.eventTitle || '';
+      $('s').value = cfg.eventSubtitle || '';
+
+      function cardHtml() {
+        const steps = $('steps').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        return '<div class="stars">✦ ✦ ✦</div>' +
+          '<h1>' + api.escapeHtml($('t').value) + '</h1>' +
+          '<div class="sub">' + api.escapeHtml($('s').value) + '</div>' +
+          '<div class="qrbox">' + api.qrSvg($('url').value || ' ', { margin: 1, level: 'Q' }) + '</div>' +
+          '<div class="cta">' + api.escapeHtml($('cta').value) + '</div>' +
+          (steps.length ? '<ol>' + steps.map(function (x) { return '<li>' + api.escapeHtml(x) + '</li>'; }).join('') + '</ol>' : '') +
+          '<div class="url">' + api.escapeHtml($('url').value) + '</div>';
+      }
+      function render() {
+        const html = cardHtml();
+        $('card').innerHTML = html;
+        document.querySelectorAll('.tent .card').forEach(function (c) { c.innerHTML = html; });
+      }
+      ['url', 't', 's', 'cta', 'steps'].forEach(function (id) { $(id).addEventListener('input', render); });
+      render();
+
+      function download(name, href) {
+        const a = document.createElement('a');
+        a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+      $('svgBtn').onclick = function () {
+        const svg = api.qrSvg($('url').value, { margin: 4, level: 'Q' });
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        download('event-qr.svg', url);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      };
+      $('pngBtn').onclick = function () {
+        // Draw the QR square-by-square onto a 2000px canvas: sharp at any print size
+        const qr = window.qrcode(0, 'Q'); qr.addData($('url').value); qr.make();
+        const n = qr.getModuleCount(), margin = 4, px = Math.floor(2000 / (n + margin * 2));
+        const c = document.createElement('canvas'); c.width = c.height = px * (n + margin * 2);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = '#000';
+        for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) {
+          if (qr.isDark(r, k)) ctx.fillRect((k + margin) * px, (r + margin) * px, px, px);
+        }
+        download('event-qr.png', c.toDataURL('image/png'));
+      };
+      function printAs(tent) {
+        document.body.classList.toggle('print-tent', tent);
+        $('pageSize').textContent = tent ? '@page { size: A4 portrait; margin: 0; }' : '@page { size: A5 portrait; margin: 0; }';
+        setTimeout(function () { window.print(); }, 50);
+      }
+      $('printCard').onclick = function () { printAs(false); };
+      $('printTent').onclick = function () { printAs(true); };
+    })();
+  </script>
+</body>
+</html>
